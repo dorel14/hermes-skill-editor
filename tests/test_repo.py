@@ -27,6 +27,8 @@ def test_entree_du_catalogue():
     assert catalog_entry.check() == []
     entry = yaml.safe_load(catalog_entry.render(SHA, "1.2.3"))
     assert (entry["sha"], entry["version"]) == (SHA, "1.2.3")
+    for url in entry["screenshots"]:
+        assert (ROOT / url.split(f"/{SHA}/")[1]).is_file()
 
 
 def test_description_de_la_pr():

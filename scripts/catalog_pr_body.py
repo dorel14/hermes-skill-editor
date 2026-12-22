@@ -21,6 +21,12 @@ skill, import a Markdown file (a missing YAML header is generated and shown for 
 existing `SKILL.md`, for the agent picked on the page. Before saving, it re-reads the skill and
 asks if the agent changed it meanwhile. The UI follows Hermes' language (English or French)."""
 
+RELATED = """\
+`memory-manager` also edits skills, but only those the agent created (`created_by: agent` or
+`learn`), together with their support files and Hermes' memory. This plugin covers what is left:
+importing a Markdown file, and editing hand-written, bundled, hub and external skills. It is not a
+fork and shares no code with it."""
+
 SURFACES = """\
 - Desktop Plugin SDK only (`desktop/plugin.js`): one route, one sidebar row, one palette command,
   `ctx.i18n`, `host.skills.list`, `host.profiles.list`, `host.notify`
@@ -31,8 +37,9 @@ SURFACES = """\
 
 DISCLOSURE = """\
 - **Network:** only the connected Hermes backend. No third party. **Telemetry:** none.
-- **Reads outside its own data:** the skills of the chosen agent, and `skills.index_desc_limit` from
-  its config; a Markdown file only when the user picks or drops it.
+- **Reads outside its own data:** the skills of the chosen agent, the agent list, and its config
+  (`GET /api/config`, only `skills.index_desc_limit` is used); a Markdown file only when
+  the user picks or drops it.
 - **Writes outside its own data:** `SKILL.md` files, only on an explicit Create or Save, through
   Hermes' routes (their validation, locks and security scan apply).
 - **Background work, shell commands, credentials, dependencies:** none."""
@@ -70,7 +77,16 @@ def body(version: str, sha: str, previous: str = "") -> str:
             "",
             WHAT,
         ]
+    shots = f"https://raw.githubusercontent.com/dorel14/hermes-skill-editor/{sha}/docs/screenshots"
     parts += [
+        "",
+        "## Screenshots",
+        "",
+        *(f"![{name}]({shots}/{name}.png)" for name in ("edit", "import", "update")),
+        "",
+        "## Related entry",
+        "",
+        RELATED,
         "",
         "## Hermes surfaces used",
         "",

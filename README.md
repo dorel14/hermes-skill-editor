@@ -1,50 +1,57 @@
-# hermes-skill-editor
+# Skill Editor for Hermes
 
-Ajoute une page **Éditeur de skills** à la webapp Hermes (et à Hermes Desktop) : créer un skill, importer un fichier Markdown, modifier un skill existant.
+[Français](README.fr.md)
 
-## Installation
+Adds a **Skill editor** page to the Hermes Webapp and Hermes Desktop: create a skill, import a Markdown file, or edit an existing `SKILL.md`, for the agent you choose. The UI follows Hermes' language, in English or French.
 
-**Depuis la webapp** : installez un plugin avec l'adresse `dorel14/hermes-skill-editor`.
+![Editing a skill](docs/screenshots/edit.png)
 
-**À la main** : copiez [`desktop/plugin.js`](desktop/plugin.js) ici, puis rechargez la page. `<racine Hermes>` est `/opt/data` dans l'image Docker officielle, `~/.hermes` ailleurs :
+## Features
+
+- **New skill**: name, category, description and content.
+- **Import a .md**, with the button or by dropping the file on the page. A file without a YAML header gets one, built from the file name and its first paragraph, for you to review before saving. If the skill already exists, you choose between updating it and importing under another name.
+- **Edit any skill Hermes lists**: your own, the agent's, those from external folders, and those that ship with Hermes or come from the hub. Skills managed by a catalog provider are read-only.
+- **Pick the agent** (profile) at the top of the page. One install covers every agent.
+- **No silent overwrite**: before saving, the page reads the skill again and asks if it changed since you opened it.
+
+![Importing a Markdown file](docs/screenshots/import.png)
+
+## Install
+
+In the Webapp or Desktop, install a plugin from `dorel14/hermes-skill-editor`.
+
+By hand: copy [`desktop/plugin.js`](desktop/plugin.js) to the path below, then reload the page. `<Hermes root>` is `/opt/data` in the official Docker image and `~/.hermes` elsewhere. Keep the folder name.
 
 ```
-<racine Hermes>/desktop-plugins/hermes-skill-editor/plugin.js
+<Hermes root>/desktop-plugins/hermes-skill-editor/plugin.js
 ```
 
-Le nom du dossier doit rester `hermes-skill-editor`. Pas de build, pas de Python, pas de redémarrage du gateway. Une seule copie suffit pour tous les agents. Demande Hermes 1.0.6 ou plus récent.
+Requires Hermes 1.0.6 or later. No build step, no Python, no gateway restart.
 
-## Utilisation
+## Good to know
 
-- **Nouveau skill** : nom, catégorie, description et contenu.
-- **Importer un .md** (bouton ou glisser-déposer) : un fichier sans en-tête YAML en reçoit un, déduit du nom du fichier et du premier paragraphe. Si le skill existe déjà, vous choisissez entre le mettre à jour et l'importer sous un autre nom.
-- **Modifier** : choisissez un skill dans la liste, puis Enregistrer ou Ctrl+S.
-- Le sélecteur en haut choisit l'agent (profil) concerné.
+- Hermes refuses a new description longer than 60 characters. **Shorten** cuts it and keeps the full text in the skill body. To change the limit, set `skills.index_desc_limit` (60 to 1024) in the profile's `config.yaml`.
+- Changes apply to new sessions.
+- Once you edit a skill that ships with Hermes or comes from the hub, updates no longer replace it.
+- Only `SKILL.md` is handled, not `references/`, `scripts/`, `templates/` or `assets/`.
 
-## À savoir
+## What it reads and writes
 
-- Hermes refuse une nouvelle description de plus de 60 caractères. Le bouton **Raccourcir** la coupe et garde le texte complet dans le corps. La limite se règle avec `skills.index_desc_limit` (60 à 1024) dans le `config.yaml` du profil.
-- Les changements s'appliquent aux nouvelles sessions.
-- Si l'agent a modifié le skill pendant que vous l'éditiez, le plugin demande avant de remplacer sa version.
-- Seul `SKILL.md` est géré, pas les dossiers `references/`, `scripts/`, `templates/` et `assets/`.
+- **Reads**: the skills of the chosen agent, the list of agents, and that agent's configuration, from which it uses only `skills.index_desc_limit`. A file from your computer is read only when you pick or drop it.
+- **Writes**: `SKILL.md` files, only when you press Create or Save. Writes go through Hermes' own routes (`POST /api/skills`, `PUT /api/skills/content`), so its validation and security scan apply.
+- **Network**: only the Hermes backend you are connected to. No third party, no telemetry.
+- No agent tools, hooks, shell commands, background work, credentials or dependencies.
 
-## Technique
+The plugin SDK has no method to read or write a skill's content, so the page calls those routes with `window.hermesDesktop.api`. `hermes plugins validate` passes and reports this as a point for reviewers.
 
-Un seul fichier ESM, sans dépendance. Les écritures passent par les routes de Hermes (`POST /api/skills`, `PUT /api/skills/content`), qui gardent leurs validations et leur analyse de sécurité. Le SDK n'expose pas encore ces écritures : le plugin les appelle par `window.hermesDesktop.api`, ce que `hermes plugins validate` signale comme un point à relire, sans le refuser.
+## See also
 
-Testé avec Hermes 1.0.6 (commit `fefaa465`, 22/12/2026).
+[Memory Manager](https://github.com/XijlI/hermes-memory-manager) edits Hermes' memory files and the skills the agent created, with their support files, archive and preview. Skill Editor covers what it leaves out: importing Markdown files, and editing the other skills.
 
-## Développement et publication
+## Development
 
-Mêmes workflows que [hermes-whoosh-memory](https://github.com/dorel14/hermes-whoosh-memory) :
+`node --test tests/plugin.test.mjs` and `pytest`. Commits follow [Conventional Commits](https://www.conventionalcommits.org/); versions and releases are computed from them. Details in the [French README](README.fr.md).
 
-- **CI** : lint, syntaxe et tests, à chaque push sur `main` et chaque PR. Vérifie aussi que le SDK de Hermes exporte tout ce que le plugin importe.
-- **Commits** : vérifie que les commits et le titre d'une PR suivent [Conventional Commits](https://www.conventionalcommits.org/fr/). En local : `git config core.hooksPath .githooks`.
-- **Release** : après un CI vert sur `main`, calcule la version d'après les commits (`fix` → corrective, `feat` → mineure), met à jour les fichiers et le CHANGELOG, crée le tag et la release GitHub. Ne modifiez pas les numéros de version à la main.
-- **Catalog** : après une release, ouvre ou met à jour la PR du catalogue Hermes. Sans le secret `CATALOG_TOKEN`, il s'arrête avec un avertissement.
-
-Tests en local : `node --test tests/plugin.test.mjs` et `pytest`.
-
-## Licence
+## License
 
 [MIT](LICENSE)
