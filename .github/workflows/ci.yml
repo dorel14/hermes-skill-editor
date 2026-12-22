@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyyaml pytest ruff
+
+      # Le plugin est vérifié contre le VRAI SDK de Hermes : chaque nom importé doit y être exporté.
+      # Nouvelles tentatives : raw.githubusercontent.com répond parfois 429.
+      - name: Fetch Hermes plugin SDK contract
+        run: |
+          mkdir -p .hermes-contract
+          base=https://raw.githubusercontent.com/NousResearch/hermes-agent/main/apps/desktop/src/sdk
+          for f in index.ts areas.ts; do
+            curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors "$base/$f" -o ".hermes-contract/$f"
+          done
+
+      - name: Lint
+        run: ruff check scripts tests
+
+      - name: Plugin (valid JavaScript)
+        run: cp desktop/plugin.js "$RUNNER_TEMP/plugin.mjs" && node --check "$RUNNER_TEMP/plugin.mjs"
+
+      - name: Tests (plugin)
+        run: node --test tests/plugin.test.mjs
+
+      - name: Tests (dépôt)
+        run: pytest -v -rs

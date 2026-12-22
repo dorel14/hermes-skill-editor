@@ -1,0 +1,8 @@
+name: hermes-skill-editor
+version: "0.1.0"
+description: "Skill editor page for the Hermes Webapp and Desktop: create a skill, import a Markdown file, edit an existing SKILL.md, per agent. UI in English or French. Desktop-only: no agent tools or hooks."
+author: "David Orel (dorel14)"
+license: MIT
+homepage: https://github.com/dorel14/hermes-skill-editor
+requires_hermes: ">=1.0.6"
+tags: [skills, editor, markdown, desktop, webapp]
